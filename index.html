@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FoodFinder — Hyderabad (Animated)</title>
+
+<style>
+  :root{
+    --brand:#ff3b30;
+    --accent:#0b5ed7;
+    --muted:#6b7280;
+    --bg:#fafafa;
+    --card:#fff;
+    --radius:12px;
+    font-family: Inter, system-ui, "Segoe UI", Roboto, Arial;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#0b1220;line-height:1.35; -webkit-font-smoothing:antialiased}
+
+  /* ===== Animations ===== */
+  @keyframes fadeInUp {
+    from { opacity:0; transform: translateY(12px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  @keyframes floatSlow {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+    100% { transform: translateY(0px); }
+  }
+  @keyframes pulseStar {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform: scale(.95); }
+    to   { opacity:1; transform: scale(1); }
+  }
+  @keyframes shimmer {
+    0% { filter: hue-rotate(0deg); }
+    50% { filter: hue-rotate(8deg); }
+    100% { filter: hue-rotate(0deg); }
+  }
+
+  /* HEADER */
+  header{
+    background:#fff;
+    border-bottom:1px solid #eee;
+    padding:12px 20px;
+    position:sticky;top:0;z-index:40;
+    opacity:0; animation: fadeInUp .6s ease-out .05s forwards;
+  }
+  .wrap{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand img{width:44px;height:44px;border-radius:10px;transform:translateY(-6px);opacity:0;animation:fadeInUp .6s ease-out .12s forwards}
+  h1{font-size:18px;margin:0;font-weight:700}
+  .small{font-size:13px;color:var(--muted)}
+
+  .nav{display:flex;align-items:center;gap:14px}
+  .nav a{color:var(--muted);text-decoration:none;font-size:14px;transition:color .18s}
+
+  .btn-ghost{
+    background:#fff;border:1px solid #f0f0f3;padding:8px 12px;border-radius:10px;color:var(--accent);cursor:pointer;transition:all .18s;
+  }
+  .btn-ghost:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(11,35,80,0.04)}
+  .btn-primary{
+    background:var(--accent);color:#fff;border:none;padding:9px 14px;border-radius:10px;cursor:pointer;transition:transform .12s, box-shadow .12s;
+  }
+  .btn-primary:active{transform:translateY(1px)}
+
+  /* SEARCH */
+  .hero{max-width:1100px;margin:18px auto;padding:14px 20px}
+  .searchbar{
+    background:#fff;border-radius:14px;padding:14px;
+    box-shadow:0 10px 34px rgba(11,35,80,0.06);
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+    transition:box-shadow .18s, transform .12s;
+  }
+  .searchbar:focus-within{box-shadow:0 18px 48px rgba(11,35,80,0.08);transform:translateY(-4px)}
+  .searchbar input, .searchbar select{padding:12px;border-radius:10px;border:1px solid #eef4ff;font-size:15px;transition:box-shadow .12s}
+  .searchbar input:focus, .searchbar select:focus{outline:none;box-shadow:0 6px 18px rgba(11,35,80,0.06)}
+  .searchbar input{flex:1}
+  .search-btn{background:var(--brand);color:#fff;border:none;padding:12px 18px;border-radius:10px;cursor:pointer;transition:transform .12s}
+  .search-btn:hover{transform:translateY(-3px)}
+
+  /* GRID & CARDS */
+  .container{max-width:1100px;margin:18px auto;padding:0 20px 60px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media (max-width:980px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:640px){ .grid{grid-template-columns:1fr} .searchbar{flex-direction:column;align-items:stretch} }
+
+  .card{
+    background:var(--card);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;
+    box-shadow:0 10px 28px rgba(12,20,30,0.04);
+    transform-origin:center center;transition:transform .18s, box-shadow .18s, background .18s;
+    opacity:0; /* start hidden — revealed via JS with stagger */
+  }
+  .card.revealed{animation:fadeInUp .48s ease-out forwards}
+  .card:hover{transform:translateY(-8px);box-shadow:0 18px 40px rgba(12,20,30,0.08)}
+  .thumb{width:140px;height:92px;border-radius:10px;object-fit:cover;background:#f2f6ff;transition:transform .18s; will-change:transform}
+  .card:hover .thumb{transform:scale(1.03) translateY(-4px)}
+  .meta h3{margin:0;font-size:16px}
+  .meta .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  .meta .addr{color:var(--muted);font-size:13px;margin-top:6px}
+  .rating{display:inline-block;background:#fff7ef;color:var(--brand);padding:6px 8px;border-radius:8px;font-weight:700;margin-top:8px;font-size:13px}
+
+  .actions{margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .fav{background:transparent;border:0;font-size:20px;cursor:pointer;color:var(--muted);transition:transform .12s}
+  .fav.pulse{animation:pulseStar .36s cubic-bezier(.2,.9,.3,1)}
+  .order-btn{background:var(--accent);color:#fff;border:none;padding:8px 14px;border-radius:10px;cursor:pointer;transition:transform .12s}
+  .order-btn:hover{transform:translateY(-3px)}
+
+  /* thumbnails shimmer/floating */
+  .thumb{animation: floatSlow 6s ease-in-out infinite; animation-delay:calc(var(--floatDelay,0s))}
+  .thumb svg { transition: filter .6s; }
+
+  /* MODALS */
+  .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;align-items:center;justify-content:center;z-index:80;opacity:0}
+  .modal-back.open{display:flex; animation: fadeInUp .18s ease-out forwards}
+  .modal{background:#fff;padding:18px;border-radius:12px;min-width:320px;max-width:520px;box-shadow:0 10px 30px rgba(8,14,32,0.15);transform:scale(.98);opacity:0}
+  .modal-back.open .modal{animation:modalIn .22s cubic-bezier(.2,.9,.3,1) forwards}
+  .modal h2{margin:0}
+  textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #eee}
+
+  footer{max-width:1100px;margin:28px auto;text-align:center;color:var(--muted);font-size:13px}
+
+  /* small responsive tweaks */
+  @media (max-width:420px){
+    .thumb{width:110px;height:74px}
+  }
+</style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <img id="logo" alt="logo">
+      <div>
+        <h1>FoodFinder</h1>
+        <div class="small" style="margin-top:4px">Marketplace • Hyderabad</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a href="#" id="linkFavorites">Favorites
+        <span id="favCount" style="background:#fff;color:var(--accent);padding:4px 8px;border-radius:999px;margin-left:8px">0</span>
+      </a>
+      <a href="#" id="linkOrders">Orders</a>
+      <button id="btnAuth" class="btn-ghost">Sign In</button>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="searchbar" role="search">
+    <input id="q" placeholder="Search restaurants, dishes, cuisines..." />
+    <select id="cuisine"><option value="">All cuisines</option></select>
+    <select id="city"><option value="">All areas in Hyderabad</option></select>
+    <button id="btnSearch" class="search-btn">Search</button>
+  </div>
+</section>
+
+<main class="container">
+  <div id="results" class="grid" aria-live="polite"></div>
+
+  <section style="margin-top:26px">
+    <h3 style="margin:0 0 6px">About FoodFinder Hyderabad</h3>
+    <p class="small">
+      This is a Zomato-style foodie marketplace designed for the Hyderabad region.
+      Features: Sign In / Register, Favorites, Place Orders, Order History.
+      All images are AI-generated SVGs.
+    </p>
+  </section>
+</main>
+
+<footer>
+  Designed for your SESD project • Hyderabad • Front-end only
+</footer>
+
+<!-- AUTH MODAL -->
+<div id="modalAuth" class="modal-back" aria-modal="true" role="dialog">
+  <div class="modal">
+    <h2 id="authTitle">Sign In</h2>
+    <div style="margin-top:12px">
+      <input id="authEmail" type="email" placeholder="Email" style="width:100%;padding:10px;border:1px solid #eee;border-radius:8px" />
+      <div style="height:8px"></div>
+      <input id="authPassword" type="password" placeholder="Password" style="width:100%;padding:10px;border:1px solid #eee;border-radius:8px" />
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <button id="authToggle" class="btn-ghost">Switch to Register</button>
+      <div style="display:flex;gap:8px">
+        <button id="authCancel" class="btn-ghost">Cancel</button>
+        <button id="authSubmit" class="btn-primary">Sign In</button>
+      </div>
+    </div>
+    <div id="authMsg" class="small" style="color:#d23;margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- ORDER MODAL -->
+<div id="modalOrder" class="modal-back">
+  <div class="modal">
+    <h2>Place Order</h2>
+    <div id="orderInfo" style="margin-top:8px"></div>
+    <div style="height:8px"></div>
+    <textarea id="orderNotes" placeholder="Any instructions (e.g., less spicy)"></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button id="orderCancel" class="btn-ghost">Cancel</button>
+      <button id="orderConfirm" class="btn-primary">Place Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDERS LIST MODAL -->
+<div id="modalOrders" class="modal-back">
+  <div class="modal">
+    <h2>Your Orders</h2>
+    <div id="ordersList" style="margin-top:12px"></div>
+    <div style="text-align:right;margin-top:12px"><button id="closeOrders" class="btn-primary">Close</button></div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------
+   FoodFinder Hyderabad — Animated
+   - Data + SVG thumbnails
+   - Auth (localStorage)
+   - Favorites & Orders
+   - Staggered reveal animation
+----------------------------*/
+
+// RESTAURANTS dataset
+const RESTAURANTS = [
+  {id:"r001",name:"Paradise Biryani",cuisine:"Biryani",city:"Secunderabad",rating:4.7,address:"SD Road, Secunderabad"},
+  {id:"r002",name:"Shah Ghouse Cafe",cuisine:"Biryani",city:"Tolichowki",rating:4.5,address:"Tolichowki"},
+  {id:"r003",name:"Pista House",cuisine:"Hyderabadi",city:"Charminar",rating:4.6,address:"Shalibanda Rd"},
+  {id:"r004",name:"Barbeque Nation",cuisine:"Barbecue",city:"Hitec City",rating:4.4,address:"Inorbit Mall"},
+  {id:"r005",name:"Chutneys",cuisine:"South Indian",city:"Banjara Hills",rating:4.3,address:"Road No. 3"},
+  {id:"r006",name:"Ohri’s Jiva",cuisine:"Continental",city:"Necklace Road",rating:4.2,address:"Near Hussain Sagar"},
+  {id:"r007",name:"Bawarchi",cuisine:"Biryani",city:"RTC X Roads",rating:4.4,address:"Main Road"},
+  {id:"r008",name:"Cafe Niloufer",cuisine:"Bakery",city:"Lakdikapul",rating:4.5,address:"Red Hills"},
+  {id:"r009",name:"AnTeRa",cuisine:"Healthy",city:"Kondapur",rating:4.2,address:"Botanical Garden Road"},
+  {id:"r010",name:"Mandil",cuisine:"Middle Eastern",city:"Gachibowli",rating:4.3,address:"Main Road"},
+  {id:"r011",name:"Rayalaseema Ruchulu",cuisine:"Andhra",city:"Ameerpet",rating:4.4,address:"Sathyam Road"},
+  {id:"r012",name:"Smoky Pitara",cuisine:"North Indian",city:"Kukatpally",rating:4.2,address:"Forum Mall"},
+  {id:"r013",name:"AB’s Absolute Barbecue",cuisine:"Barbecue",city:"Jubilee Hills",rating:4.5,address:"Road No. 36"},
+  {id:"r014",name:"Tatva",cuisine:"Vegetarian",city:"Banjara Hills",rating:4.5,address:"Road No. 12"},
+  {id:"r015",name:"Ulavacharu",cuisine:"Andhra",city:"Jubilee Hills",rating:4.4,address:"Road No. 36"},
+  {id:"r016",name:"Cravingz Cafe",cuisine:"Cafe",city:"Kondapur",rating:4.3,address:"Kothaguda"},
+  {id:"r017",name:"The Fisherman’s Wharf",cuisine:"Seafood",city:"Gachibowli",rating:4.4,address:"Telecom Nagar"},
+  {id:"r018",name:"Aromas of Biryani",cuisine:"Biryani",city:"Madhapur",rating:4.3,address:"Image Gardens Rd"},
+  {id:"r019",name:"Minerva Coffee Shop",cuisine:"South Indian",city:"Himayatnagar",rating:4.4,address:"Liberty X Roads"},
+  {id:"r020",name:"Subbayya Gari Hotel",cuisine:"Vegetarian",city:"Madhapur",rating:4.5,address:"Opp. Coca Cola Factory"}
+];
+
+// STORAGE KEYS
+const STORAGE = {
+  USERS:  "ff_users_hyd",
+  SESSION:"ff_session_hyd",
+  FAVS:   "ff_favs_hyd",
+  ORDERS: "ff_orders_hyd"
+};
+
+// helpers
+const $ = id => document.getElementById(id);
+const readJSON  = (k,f)=>{ try{return JSON.parse(localStorage.getItem(k))||f}catch(_){return f} }
+const writeJSON = (k,v)=> localStorage.setItem(k,JSON.stringify(v));
+
+// SVG thumbnail generator (AI-style)
+function svgThumb(title, name, w=320, h=240, bg="#fff7f6"){
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+    <defs>
+      <linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='${bg}'/><stop offset='1' stop-color='#fff' stop-opacity='0.08'/></linearGradient>
+    </defs>
+    <rect width='100%' height='100%' rx='12' fill='url(#g)'/>
+    <g transform='translate(18,36)' font-family='Arial, Helvetica, sans-serif' fill='#222'>
+      <rect x='0' y='0' width='92' height='62' rx='10' fill='rgba(255,255,255,0.06)'/>
+      <text x='12' y='30' font-size='20' font-weight='800' fill='#ff3b30'>${escapeXml(title)}</text>
+      <text x='12' y='52' font-size='12' fill='#555'>${escapeXml(name)}</text>
+    </g>
+  </svg>`;
+  // set a random tiny delay property for float animation variety
+  const data = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  return data;
+}
+function escapeXml(t){ return String(t).replace(/[<>&'"]/g, s => ({"<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[s])); }
+
+// ----- AUTH BASIC -----
+function getUsers(){ return readJSON(STORAGE.USERS, {}) }
+function saveUsers(u){ writeJSON(STORAGE.USERS, u) }
+function currentUser(){ return localStorage.getItem(STORAGE.SESSION) }
+
+function registerUser(email,pwd){
+  const users=getUsers();
+  if(users[email]) return {ok:false,msg:"Email already registered"};
+  users[email]={email,pwd,name:email.split("@")[0]};
+  saveUsers(users);
+  localStorage.setItem(STORAGE.SESSION,email);
+  return {ok:true};
+}
+function signInUser(email,pwd){
+  const users=getUsers();
+  if(!users[email]) return {ok:false,msg:"User not found"};
+  if(users[email].pwd!==pwd) return {ok:false,msg:"Incorrect password"};
+  localStorage.setItem(STORAGE.SESSION,email);
+  return {ok:true};
+}
+function signOut(){ localStorage.removeItem(STORAGE.SESSION) }
+
+// ----- FAVORITES -----
+function getFavObj(){ return readJSON(STORAGE.FAVS, {}) }
+function saveFavObj(o){ writeJSON(STORAGE.FAVS, o) }
+function toggleFav(id){
+  const u=currentUser();
+  if(!u){ openAuth(); return; }
+  const obj=getFavObj(); obj[u]=obj[u]||[];
+  const i=obj[u].indexOf(id);
+  if(i>=0) obj[u].splice(i,1); else obj[u].push(id);
+  saveFavObj(obj);
+  // pulse the clicked star (find the button and animate)
+  document.querySelectorAll(`.fav[data-id="${id}"]`).forEach(btn=>{
+    btn.classList.add('pulse');
+    setTimeout(()=>btn.classList.remove('pulse'), 420);
+  });
+  renderResults();
+}
+
+// ----- ORDERS -----
+function getOrdersObj(){ return readJSON(STORAGE.ORDERS, {}) }
+function saveOrdersObj(o){ writeJSON(STORAGE.ORDERS, o) }
+function placeOrder(order){
+  const u=currentUser(); if(!u){ openAuth(); return false; }
+  const obj=getOrdersObj(); obj[u]=obj[u]||[]; obj[u].unshift(order); saveOrdersObj(obj); return true;
+}
+
+// ----- FILTERS -----
+function fillFilters(){
+  const cuisines=[...new Set(RESTAURANTS.map(r=>r.cuisine))].sort();
+  const cities=[...new Set(RESTAURANTS.map(r=>r.city))].sort();
+  cuisines.forEach((c,i)=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; $("cuisine").appendChild(o); });
+  cities.forEach((c,i)=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; $("city").appendChild(o); });
+}
+
+// ----- RENDER & STAGGERED ANIMATION -----
+function renderResults(){
+  const q=$("q").value.trim().toLowerCase();
+  const cuisine=$("cuisine").value;
+  const city=$("city").value;
+  const user=currentUser();
+  const favs=user?(getFavObj()[user]||[]):[];
+  const list=RESTAURANTS.filter(r=>{
+    if(cuisine && r.cuisine!==cuisine) return false;
+    if(city && r.city!==city) return false;
+    if(q && !(r.name.toLowerCase().includes(q)||r.cuisine.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  $("favCount").textContent=favs.length;
+  const results=$("results");
+  results.innerHTML="";
+
+  if(list.length===0){
+    results.innerHTML="<div style='grid-column:1/-1;color:#777;padding:20px'>No restaurants found</div>";
+    return;
+  }
+
+  // create cards, but add them invisible — then stagger reveal
+  list.forEach((r, idx)=>{
+    const card=document.createElement("div");
+    card.className="card";
+    // small stagger delay used for thumb float variety
+    const delay = (idx % 5) * 0.12;
+    card.style.setProperty('--floatDelay', delay + 's');
+
+    const img=svgThumb(r.cuisine, r.name);
+
+    card.innerHTML=`
+      <img class="thumb" src="${img}" alt="${escapeXml(r.name)}">
+      <div class="meta">
+        <h3>${escapeXml(r.name)}</h3>
+        <div class="sub">${escapeXml(r.cuisine)} • <span class='small'>${escapeXml(r.city)}</span></div>
+        <div class="addr small">${escapeXml(r.address)}</div>
+        <div class="rating">★ ${r.rating}</div>
+      </div>
+      <div class="actions">
+        <button class="fav" data-id="${r.id}" aria-label="favorite">${favs.includes(r.id)?'★':'☆'}</button>
+        <button class="order-btn" data-id="${r.id}">Order</button>
+      </div>
+    `;
+
+    // attach handlers
+    card.querySelector(".fav").onclick = ()=> { toggleFav(r.id); };
+    card.querySelector(".order-btn").onclick = ()=> { openOrder(r); };
+
+    results.appendChild(card);
+  });
+
+  // stagger reveal
+  const cards = Array.from(results.querySelectorAll('.card'));
+  cards.forEach((c, i) => {
+    c.style.opacity = 0;
+    c.style.transform = 'translateY(10px)';
+    setTimeout(()=>{
+      c.classList.add('revealed');
+      c.style.opacity = 1;
+      c.style.transform = '';
+    }, i * 80);
+  });
+}
+
+// ----- AUTH MODAL UI -----
+function openAuth(){
+  $("authMsg").textContent=""; $("authEmail").value=""; $("authPassword").value="";
+  $("authTitle").textContent="Sign In"; $("authSubmit").textContent="Sign In"; $("authToggle").textContent="Switch to Register";
+  $("modalAuth").classList.add('open'); $("modalAuth").style.display='flex';
+}
+$("authCancel").onclick = ()=> { $("modalAuth").classList.remove('open'); setTimeout(()=> $("modalAuth").style.display='none', 220); };
+
+$("authToggle").onclick = ()=>{
+  if($("authTitle").textContent === "Sign In"){
+    $("authTitle").textContent = "Register"; $("authSubmit").textContent = "Create Account"; $("authToggle").textContent = "Switch to Sign In";
+  } else {
+    $("authTitle").textContent = "Sign In"; $("authSubmit").textContent = "Sign In"; $("authToggle").textContent = "Switch to Register";
+  }
+};
+
+$("authSubmit").onclick = ()=>{
+  const email = $("authEmail").value.trim().toLowerCase();
+  const pwd = $("authPassword").value;
+  if(!email || !pwd){ $("authMsg").textContent = "Enter email and password"; return; }
+  let res;
+  if($("authTitle").textContent === "Sign In") res = signInUser(email,pwd);
+  else res = registerUser(email,pwd);
+  if(!res.ok){ $("authMsg").textContent = res.msg; return; }
+  $("modalAuth").classList.remove('open'); setTimeout(()=> $("modalAuth").style.display='none',220);
+  updateAuthButton(); renderResults();
+};
+
+// ----- Update auth button text & behavior -----
+function updateAuthButton(){
+  if(currentUser()){
+    $("btnAuth").textContent = "Sign Out";
+    $("btnAuth").onclick = ()=>{ if(confirm("Sign out?")){ signOut(); updateAuthButton(); renderResults(); } };
+  } else {
+    $("btnAuth").textContent = "Sign In";
+    $("btnAuth").onclick = openAuth;
+  }
+}
+
+// ----- ORDER MODAL -----
+let currentOrder=null;
+function openOrder(r){
+  if(!currentUser()){ openAuth(); return; }
+  currentOrder = r;
+  $("orderInfo").innerHTML = `<strong>${escapeXml(r.name)}</strong><br><span class="small">${escapeXml(r.cuisine)} • ${escapeXml(r.address)}</span>`;
+  $("orderNotes").value = "";
+  $("modalOrder").classList.add('open'); $("modalOrder").style.display='flex';
+}
+$("orderCancel").onclick = ()=> { $("modalOrder").classList.remove('open'); setTimeout(()=> $("modalOrder").style.display='none',220); };
+$("orderConfirm").onclick = ()=>{
+  const order = { id:"o"+Date.now(), restaurantId:currentOrder.id, restaurantName:currentOrder.name, notes:$("orderNotes").value.trim(), date:new Date().toLocaleString(), status:"Received" };
+  if(placeOrder(order)){ alert("Order placed!"); $("modalOrder").classList.remove('open'); setTimeout(()=> $("modalOrder").style.display='none',220); }
+};
+
+// ----- ORDERS LIST -----
+$("linkOrders").onclick = (e) => {
+  e.preventDefault();
+  if(!currentUser()){ openAuth(); return; }
+  const u = currentUser(); const obj = getOrdersObj(); const list = obj[u] || [];
+  $("ordersList").innerHTML = "";
+  if(list.length === 0) $("ordersList").innerHTML = "<div class='small'>No orders yet</div>";
+  list.forEach(o=>{
+    const d = document.createElement('div'); d.style.marginBottom='14px';
+    d.innerHTML = `<strong>${escapeXml(o.restaurantName)}</strong><br><span class='small'>${escapeXml(o.date)}</span><br><span class='small'>Notes: ${escapeXml(o.notes||'—')}</span><br><span class='small'>Status: ${escapeXml(o.status)}</span>`;
+    $("ordersList").appendChild(d);
+  });
+  $("modalOrders").classList.add('open'); $("modalOrders").style.display='flex';
+};
+$("closeOrders").onclick = ()=> { $("modalOrders").classList.remove('open'); setTimeout(()=> $("modalOrders").style.display='none',220); };
+
+// ----- FAVORITES PAGE -----
+$("linkFavorites").onclick = (e) => {
+  e.preventDefault();
+  if(!currentUser()){ openAuth(); return; }
+  const u = currentUser(); const favs = getFavObj()[u] || []; const list = RESTAURANTS.filter(r => favs.includes(r.id));
+  $("results").innerHTML = "";
+  if(list.length === 0){ $("results").innerHTML = "<div class='small' style='padding:20px'>No favorites yet</div>"; return; }
+  list.forEach((r, idx)=>{
+    const card=document.createElement('div'); card.className='card';
+    card.style.setProperty('--floatDelay', (idx%5)*0.12 + 's');
+    const img = svgThumb(r.cuisine, r.name);
+    card.innerHTML = `
+      <img class="thumb" src="${img}">
+      <div class="meta">
+        <h3>${escapeXml(r.name)}</h3>
+        <div class="sub">${escapeXml(r.cuisine)} • <span class='small'>${escapeXml(r.city)}</span></div>
+        <div class="addr small">${escapeXml(r.address)}</div>
+      </div>
+      <div class="actions">
+        <button class="fav" data-id="${r.id}">★</button>
+        <button class="order-btn" data-id="${r.id}">Order</button>
+      </div>`;
+    card.querySelector(".fav").onclick = ()=> toggleFav(r.id);
+    card.querySelector(".order-btn").onclick = ()=> openOrder(r);
+    $("results").appendChild(card);
+  });
+  // reveal
+  const cards = Array.from($("results").querySelectorAll('.card'));
+  cards.forEach((c,i)=> setTimeout(()=> c.classList.add('revealed'), i*80));
+};
+
+// search handlers
+$("btnSearch").onclick = ()=> renderResults();
+$("q").addEventListener('keypress', e => { if(e.key === 'Enter') renderResults(); });
+
+// ----- getOrders helper used earlier -----
+function getOrdersObj(){ return readJSON(STORAGE.ORDERS, {}) }
+function saveOrdersObj(o){ writeJSON(STORAGE.ORDERS, o) }
+
+// ----- INIT -----
+(function init(){
+  fillFilters();
+  updateAuthButton();
+  const logoSvg = svgThumb("HYD","FoodFinder",60,60);
+  $("logo").src = logoSvg;
+  renderResults();
+})();
+</script>
+</body>
+</html>
